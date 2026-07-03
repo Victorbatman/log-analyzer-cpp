@@ -1,0 +1,14 @@
+日志分析报告
+============
+总行数: 14
+空行数: 1
+ERROR 行数: 6
+WARNING/WARN 行数: 3
+INFO 行数: 4
+
+前 5 条 ERROR 日志:
+1. 2026-07-03 09:00:04 ERROR Failed to connect to database
+2. 2026-07-03 09:00:06 ERROR Database timeout after retry
+3. 2026-07-03 09:00:08 ERROR Could not write audit event
+4. 2026-07-03 09:00:10 ERROR Worker thread crashed
+5. 2026-07-03 09:00:11 ERROR Restarting worker thread failed

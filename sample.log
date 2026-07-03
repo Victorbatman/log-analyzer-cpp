@@ -1,0 +1,14 @@
+2026-07-03 09:00:00 INFO Application started
+2026-07-03 09:00:01 INFO Loading configuration
+
+2026-07-03 09:00:02 WARNING Disk usage is above 80%
+2026-07-03 09:00:03 WARN Cache miss rate is high
+2026-07-03 09:00:04 ERROR Failed to connect to database
+2026-07-03 09:00:05 INFO Retrying database connection
+2026-07-03 09:00:06 ERROR Database timeout after retry
+2026-07-03 09:00:07 INFO Health check completed
+2026-07-03 09:00:08 ERROR Could not write audit event
+2026-07-03 09:00:09 WARNING Memory pressure detected
+2026-07-03 09:00:10 ERROR Worker thread crashed
+2026-07-03 09:00:11 ERROR Restarting worker thread failed
+2026-07-03 09:00:12 ERROR Alert notification failed

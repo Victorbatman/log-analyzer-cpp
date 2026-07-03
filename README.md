@@ -1,0 +1,80 @@
+# log-analyzer-cpp
+
+`log-analyzer-cpp` 是一个使用 C++17 编写的命令行日志分析工具，用于读取日志文件并生成基础统计报告。
+
+## 功能
+
+- 统计日志总行数
+- 统计空行数
+- 统计包含 `ERROR` 的行数
+- 统计包含 `WARNING` 或 `WARN` 的行数
+- 统计包含 `INFO` 的行数
+- 收集并输出前 5 条 `ERROR` 日志内容
+- 将分析结果同时输出到终端和报告文件
+- 处理文件不存在、参数缺失、未知参数、报告文件写入失败等错误
+
+## 项目结构
+
+```text
+log-analyzer-cpp/
+├── CMakeLists.txt
+├── README.md
+├── sample.log
+└── src/
+    ├── main.cpp
+    ├── LogAnalyzer.h
+    └── LogAnalyzer.cpp
+```
+
+## 编译方式
+
+```bash
+cmake -S . -B build
+cmake --build build
+```
+
+## 运行示例
+
+使用默认报告输出路径 `report.txt`：
+
+```bash
+./build/log-analyzer-cpp -input sample.log
+```
+
+指定报告输出路径：
+
+```bash
+./build/log-analyzer-cpp -input sample.log -output report.txt
+```
+
+查看帮助：
+
+```bash
+./build/log-analyzer-cpp --help
+```
+
+## 参数说明
+
+| 参数 | 是否必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `-input` | 是 | 无 | 指定要分析的日志文件路径 |
+| `-output` | 否 | `report.txt` | 指定分析报告输出路径 |
+
+## 输出示例
+
+```text
+日志分析报告
+============
+总行数: 14
+空行数: 1
+ERROR 行数: 6
+WARNING/WARN 行数: 3
+INFO 行数: 4
+
+前 5 条 ERROR 日志:
+1. 2026-07-03 09:00:04 ERROR Failed to connect to database
+2. 2026-07-03 09:00:06 ERROR Database timeout after retry
+3. 2026-07-03 09:00:08 ERROR Could not write audit event
+4. 2026-07-03 09:00:10 ERROR Worker thread crashed
+5. 2026-07-03 09:00:11 ERROR Restarting worker thread failed
+```
