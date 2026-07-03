@@ -9,6 +9,7 @@
 - 统计包含 `ERROR` 的行数，日志级别匹配不区分大小写
 - 统计包含 `WARNING` 或 `WARN` 的行数，日志级别匹配不区分大小写
 - 统计包含 `INFO` 的行数，日志级别匹配不区分大小写
+- 支持使用 `-keyword` 按关键字过滤日志行，关键字匹配不区分大小写
 - 收集并输出前 5 条 `ERROR` 日志内容
 - 将分析结果同时输出到终端和报告文件
 - 处理文件不存在、参数缺失、未知参数、报告文件写入失败等错误
@@ -47,6 +48,12 @@ cmake --build build
 ./build/log-analyzer-cpp -input sample.log -output report.txt
 ```
 
+按关键字过滤，仅分析包含 `database` 的日志行：
+
+```bash
+./build/log-analyzer-cpp -input sample.log -output report.txt -keyword database
+```
+
 查看帮助：
 
 ```bash
@@ -59,12 +66,14 @@ cmake --build build
 | --- | --- | --- | --- |
 | `-input` | 是 | 无 | 指定要分析的日志文件路径 |
 | `-output` | 否 | `report.txt` | 指定分析报告输出路径 |
+| `-keyword` | 否 | 未启用 | 指定日志关键字过滤条件，仅分析包含该关键字的日志行，匹配不区分大小写 |
 
 ## 输出示例
 
 ```text
 日志分析报告
 ============
+关键字过滤: 未启用
 总行数: 14
 空行数: 1
 ERROR 行数: 6

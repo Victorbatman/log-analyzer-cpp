@@ -2,6 +2,7 @@
 #define LOG_ANALYZER_H
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -16,7 +17,9 @@ struct LogAnalysisResult {
 
 class LogAnalyzer {
 public:
-    LogAnalysisResult analyze(const std::string& inputPath) const;
+    LogAnalysisResult analyze(
+        const std::string& inputPath,
+        const std::optional<std::string>& keyword = std::nullopt) const;
 
 private:
     static bool isBlankLine(const std::string& line);

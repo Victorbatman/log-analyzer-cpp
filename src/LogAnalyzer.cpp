@@ -17,7 +17,9 @@ std::string toUpper(std::string value) {
 
 } // namespace
 
-LogAnalysisResult LogAnalyzer::analyze(const std::string& inputPath) const {
+LogAnalysisResult LogAnalyzer::analyze(
+    const std::string& inputPath,
+    const std::optional<std::string>& keyword) const {
     std::ifstream input(inputPath);
     if (!input.is_open()) {
         throw std::runtime_error("无法打开日志文件: " + inputPath);
@@ -25,10 +27,18 @@ LogAnalysisResult LogAnalyzer::analyze(const std::string& inputPath) const {
 
     LogAnalysisResult result;
     std::string line;
+    const std::optional<std::string> normalizedKeyword =
+        keyword ? std::make_optional(toUpper(*keyword)) : std::nullopt;
 
     while (std::getline(input, line)) {
-        ++result.totalLines;
         const std::string normalizedLine = toUpper(line);
+
+        if (normalizedKeyword &&
+            normalizedLine.find(*normalizedKeyword) == std::string::npos) {
+            continue;
+        }
+
+        ++result.totalLines;
 
         if (isBlankLine(line)) {
             ++result.emptyLines;

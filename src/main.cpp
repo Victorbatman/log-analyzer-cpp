@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
@@ -11,13 +12,16 @@ namespace {
 struct CommandLineOptions {
     std::string inputPath;
     std::string outputPath = "report.txt";
+    std::optional<std::string> keyword;
 };
 
 void printUsage(const char* programName, std::ostream& os) {
-    os << "用法: " << programName << " -input <日志文件路径> [-output <报告输出路径>]\n"
+    os << "用法: " << programName
+       << " -input <日志文件路径> [-output <报告输出路径>] [-keyword <关键字>]\n"
        << "参数:\n"
        << "  -input   指定要分析的日志文件路径，必填\n"
-       << "  -output  指定分析报告输出路径，默认 report.txt\n";
+       << "  -output  指定分析报告输出路径，默认 report.txt\n"
+       << "  -keyword 指定日志关键字过滤条件，可选，不区分大小写\n";
 }
 
 CommandLineOptions parseArguments(int argc, char* argv[]) {
@@ -36,6 +40,11 @@ CommandLineOptions parseArguments(int argc, char* argv[]) {
                 throw std::invalid_argument("缺少 -output 参数值");
             }
             options.outputPath = argv[++i];
+        } else if (arg == "-keyword") {
+            if (i + 1 >= argc) {
+                throw std::invalid_argument("缺少 -keyword 参数值");
+            }
+            options.keyword = argv[++i];
         } else if (arg == "-h" || arg == "--help") {
             printUsage(argv[0], std::cout);
             std::exit(0);
@@ -51,9 +60,13 @@ CommandLineOptions parseArguments(int argc, char* argv[]) {
     return options;
 }
 
-void writeReport(const LogAnalysisResult& result, std::ostream& os) {
+void writeReport(
+    const LogAnalysisResult& result,
+    const std::optional<std::string>& keyword,
+    std::ostream& os) {
     os << "日志分析报告\n"
        << "============\n"
+       << "关键字过滤: " << (keyword ? *keyword : "未启用") << '\n'
        << "总行数: " << result.totalLines << '\n'
        << "空行数: " << result.emptyLines << '\n'
        << "ERROR 行数: " << result.errorLines << '\n'
@@ -77,9 +90,9 @@ int main(int argc, char* argv[]) {
     try {
         const CommandLineOptions options = parseArguments(argc, argv);
         const LogAnalyzer analyzer;
-        const LogAnalysisResult result = analyzer.analyze(options.inputPath);
+        const LogAnalysisResult result = analyzer.analyze(options.inputPath, options.keyword);
 
-        writeReport(result, std::cout);
+        writeReport(result, options.keyword, std::cout);
 
         std::ofstream output(options.outputPath);
         if (!output.is_open()) {
@@ -87,7 +100,7 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
-        writeReport(result, output);
+        writeReport(result, options.keyword, output);
         if (!output.good()) {
             std::cerr << "错误: 写入报告文件失败: " << options.outputPath << '\n';
             return 1;
