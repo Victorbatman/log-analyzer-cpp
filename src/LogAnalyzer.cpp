@@ -4,6 +4,18 @@
 #include <cctype>
 #include <fstream>
 #include <stdexcept>
+#include <string>
+
+namespace {
+
+std::string toUpper(std::string value) {
+    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char ch) {
+        return static_cast<char>(std::toupper(ch));
+    });
+    return value;
+}
+
+} // namespace
 
 LogAnalysisResult LogAnalyzer::analyze(const std::string& inputPath) const {
     std::ifstream input(inputPath);
@@ -16,24 +28,25 @@ LogAnalysisResult LogAnalyzer::analyze(const std::string& inputPath) const {
 
     while (std::getline(input, line)) {
         ++result.totalLines;
+        const std::string normalizedLine = toUpper(line);
 
         if (isBlankLine(line)) {
             ++result.emptyLines;
         }
 
-        if (line.find("ERROR") != std::string::npos) {
+        if (normalizedLine.find("ERROR") != std::string::npos) {
             ++result.errorLines;
             if (result.firstErrorLogs.size() < 5) {
                 result.firstErrorLogs.push_back(line);
             }
         }
 
-        if (line.find("WARNING") != std::string::npos ||
-            line.find("WARN") != std::string::npos) {
+        if (normalizedLine.find("WARNING") != std::string::npos ||
+            normalizedLine.find("WARN") != std::string::npos) {
             ++result.warningLines;
         }
 
-        if (line.find("INFO") != std::string::npos) {
+        if (normalizedLine.find("INFO") != std::string::npos) {
             ++result.infoLines;
         }
     }

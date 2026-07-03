@@ -6,9 +6,9 @@
 
 - 统计日志总行数
 - 统计空行数
-- 统计包含 `ERROR` 的行数
-- 统计包含 `WARNING` 或 `WARN` 的行数
-- 统计包含 `INFO` 的行数
+- 统计包含 `ERROR` 的行数，日志级别匹配不区分大小写
+- 统计包含 `WARNING` 或 `WARN` 的行数，日志级别匹配不区分大小写
+- 统计包含 `INFO` 的行数，日志级别匹配不区分大小写
 - 收集并输出前 5 条 `ERROR` 日志内容
 - 将分析结果同时输出到终端和报告文件
 - 处理文件不存在、参数缺失、未知参数、报告文件写入失败等错误
@@ -72,8 +72,8 @@ WARNING/WARN 行数: 3
 INFO 行数: 4
 
 前 5 条 ERROR 日志:
-1. 2026-07-03 09:00:04 ERROR Failed to connect to database
-2. 2026-07-03 09:00:06 ERROR Database timeout after retry
+1. 2026-07-03 09:00:04 Error Failed to connect to database
+2. 2026-07-03 09:00:06 error Database timeout after retry
 3. 2026-07-03 09:00:08 ERROR Could not write audit event
 4. 2026-07-03 09:00:10 ERROR Worker thread crashed
 5. 2026-07-03 09:00:11 ERROR Restarting worker thread failed
