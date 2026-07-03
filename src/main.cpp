@@ -4,24 +4,44 @@
 #include <fstream>
 #include <iostream>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
 namespace {
 
+enum class ReportFormat {
+    Text,
+    Json,
+};
+
 struct CommandLineOptions {
     std::string inputPath;
     std::string outputPath = "report.txt";
     std::optional<std::string> keyword;
+    ReportFormat format = ReportFormat::Text;
 };
+
+ReportFormat parseReportFormat(const std::string& value) {
+    if (value == "text") {
+        return ReportFormat::Text;
+    }
+
+    if (value == "json") {
+        return ReportFormat::Json;
+    }
+
+    throw std::invalid_argument("无效的 -format 参数值: " + value + "，可选值为 text 或 json");
+}
 
 void printUsage(const char* programName, std::ostream& os) {
     os << "用法: " << programName
-       << " -input <日志文件路径> [-output <报告输出路径>] [-keyword <关键字>]\n"
+       << " -input <日志文件路径> [-output <报告输出路径>] [-keyword <关键字>] [-format <text|json>]\n"
        << "参数:\n"
        << "  -input   指定要分析的日志文件路径，必填\n"
        << "  -output  指定分析报告输出路径，默认 report.txt\n"
-       << "  -keyword 指定日志关键字过滤条件，可选，不区分大小写\n";
+       << "  -keyword 指定日志关键字过滤条件，可选，不区分大小写\n"
+       << "  -format  指定报告格式，可选 text 或 json，默认 text\n";
 }
 
 CommandLineOptions parseArguments(int argc, char* argv[]) {
@@ -45,6 +65,11 @@ CommandLineOptions parseArguments(int argc, char* argv[]) {
                 throw std::invalid_argument("缺少 -keyword 参数值");
             }
             options.keyword = argv[++i];
+        } else if (arg == "-format") {
+            if (i + 1 >= argc) {
+                throw std::invalid_argument("缺少 -format 参数值");
+            }
+            options.format = parseReportFormat(argv[++i]);
         } else if (arg == "-h" || arg == "--help") {
             printUsage(argv[0], std::cout);
             std::exit(0);
@@ -60,7 +85,47 @@ CommandLineOptions parseArguments(int argc, char* argv[]) {
     return options;
 }
 
-void writeReport(
+std::string escapeJsonString(const std::string& value) {
+    std::ostringstream escaped;
+
+    for (unsigned char ch : value) {
+        switch (ch) {
+        case '\"':
+            escaped << "\\\"";
+            break;
+        case '\\':
+            escaped << "\\\\";
+            break;
+        case '\b':
+            escaped << "\\b";
+            break;
+        case '\f':
+            escaped << "\\f";
+            break;
+        case '\n':
+            escaped << "\\n";
+            break;
+        case '\r':
+            escaped << "\\r";
+            break;
+        case '\t':
+            escaped << "\\t";
+            break;
+        default:
+            if (ch < 0x20) {
+                const char* hex = "0123456789ABCDEF";
+                escaped << "\\u00" << hex[ch >> 4] << hex[ch & 0x0F];
+            } else {
+                escaped << static_cast<char>(ch);
+            }
+            break;
+        }
+    }
+
+    return escaped.str();
+}
+
+void writeTextReport(
     const LogAnalysisResult& result,
     const std::optional<std::string>& keyword,
     std::ostream& os) {
@@ -84,6 +149,57 @@ void writeReport(
     }
 }
 
+void writeJsonReport(
+    const LogAnalysisResult& result,
+    const std::optional<std::string>& keyword,
+    std::ostream& os) {
+    os << "{\n"
+       << "  \"total_lines\": " << result.totalLines << ",\n"
+       << "  \"empty_lines\": " << result.emptyLines << ",\n"
+       << "  \"error_lines\": " << result.errorLines << ",\n"
+       << "  \"warning_lines\": " << result.warningLines << ",\n"
+       << "  \"info_lines\": " << result.infoLines << ",\n"
+       << "  \"keyword_filter\": ";
+
+    if (keyword) {
+        os << '\"' << escapeJsonString(*keyword) << '\"';
+    } else {
+        os << "null";
+    }
+
+    os << ",\n"
+       << "  \"first_error_logs\": [";
+
+    if (result.firstErrorLogs.empty()) {
+        os << "]\n}\n";
+        return;
+    }
+
+    os << '\n';
+    for (std::size_t i = 0; i < result.firstErrorLogs.size(); ++i) {
+        os << "    \"" << escapeJsonString(result.firstErrorLogs[i]) << '"';
+        if (i + 1 < result.firstErrorLogs.size()) {
+            os << ',';
+        }
+        os << '\n';
+    }
+
+    os << "  ]\n}\n";
+}
+
+void writeReport(
+    const LogAnalysisResult& result,
+    const std::optional<std::string>& keyword,
+    ReportFormat format,
+    std::ostream& os) {
+    if (format == ReportFormat::Json) {
+        writeJsonReport(result, keyword, os);
+        return;
+    }
+
+    writeTextReport(result, keyword, os);
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -92,7 +208,7 @@ int main(int argc, char* argv[]) {
         const LogAnalyzer analyzer;
         const LogAnalysisResult result = analyzer.analyze(options.inputPath, options.keyword);
 
-        writeReport(result, options.keyword, std::cout);
+        writeReport(result, options.keyword, options.format, std::cout);
 
         std::ofstream output(options.outputPath);
         if (!output.is_open()) {
@@ -100,13 +216,15 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
-        writeReport(result, options.keyword, output);
+        writeReport(result, options.keyword, options.format, output);
         if (!output.good()) {
             std::cerr << "错误: 写入报告文件失败: " << options.outputPath << '\n';
             return 1;
         }
 
-        std::cout << "\n报告已写入: " << options.outputPath << '\n';
+        std::ostream& statusStream =
+            options.format == ReportFormat::Json ? std::cerr : std::cout;
+        statusStream << "\n报告已写入: " << options.outputPath << '\n';
         return 0;
     } catch (const std::exception& ex) {
         std::cerr << "错误: " << ex.what() << "\n\n";

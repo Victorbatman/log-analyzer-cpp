@@ -10,6 +10,7 @@
 - 统计包含 `WARNING` 或 `WARN` 的行数，日志级别匹配不区分大小写
 - 统计包含 `INFO` 的行数，日志级别匹配不区分大小写
 - 支持使用 `-keyword` 按关键字过滤日志行，关键字匹配不区分大小写
+- 支持使用 `-format` 选择文本或 JSON 报告格式
 - 收集并输出前 5 条 `ERROR` 日志内容
 - 将分析结果同时输出到终端和报告文件
 - 处理文件不存在、参数缺失、未知参数、报告文件写入失败等错误
@@ -54,6 +55,12 @@ cmake --build build
 ./build/log-analyzer-cpp -input sample.log -output report.txt -keyword database
 ```
 
+输出 JSON 格式报告：
+
+```bash
+./build/log-analyzer-cpp -input sample.log -output report.json -format json
+```
+
 查看帮助：
 
 ```bash
@@ -67,8 +74,11 @@ cmake --build build
 | `-input` | 是 | 无 | 指定要分析的日志文件路径 |
 | `-output` | 否 | `report.txt` | 指定分析报告输出路径 |
 | `-keyword` | 否 | 未启用 | 指定日志关键字过滤条件，仅分析包含该关键字的日志行，匹配不区分大小写 |
+| `-format` | 否 | `text` | 指定报告格式，可选 `text` 或 `json` |
 
 ## 输出示例
+
+文本报告：
 
 ```text
 日志分析报告
@@ -86,4 +96,24 @@ INFO 行数: 4
 3. 2026-07-03 09:00:08 ERROR Could not write audit event
 4. 2026-07-03 09:00:10 ERROR Worker thread crashed
 5. 2026-07-03 09:00:11 ERROR Restarting worker thread failed
+```
+
+JSON 报告：
+
+```json
+{
+  "total_lines": 14,
+  "empty_lines": 1,
+  "error_lines": 6,
+  "warning_lines": 3,
+  "info_lines": 4,
+  "keyword_filter": null,
+  "first_error_logs": [
+    "2026-07-03 09:00:04 Error Failed to connect to database",
+    "2026-07-03 09:00:06 error Database timeout after retry",
+    "2026-07-03 09:00:08 ERROR Could not write audit event",
+    "2026-07-03 09:00:10 ERROR Worker thread crashed",
+    "2026-07-03 09:00:11 ERROR Restarting worker thread failed"
+  ]
+}
 ```
