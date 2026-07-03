@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
+#include <cstring>
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -15,14 +17,24 @@ std::string toUpper(std::string value) {
     return value;
 }
 
+std::string buildFileErrorMessage(const std::string& action, const std::string& path) {
+    std::string message = action + ": " + path;
+    if (errno != 0) {
+        message += "，原因: ";
+        message += std::strerror(errno);
+    }
+    return message;
+}
+
 } // namespace
 
 LogAnalysisResult LogAnalyzer::analyze(
     const std::string& inputPath,
     const std::optional<std::string>& keyword) const {
+    errno = 0;
     std::ifstream input(inputPath);
     if (!input.is_open()) {
-        throw std::runtime_error("无法打开日志文件: " + inputPath);
+        throw std::runtime_error(buildFileErrorMessage("无法打开日志文件", inputPath));
     }
 
     LogAnalysisResult result;
@@ -62,7 +74,7 @@ LogAnalysisResult LogAnalyzer::analyze(
     }
 
     if (input.bad()) {
-        throw std::runtime_error("读取日志文件时发生错误: " + inputPath);
+        throw std::runtime_error(buildFileErrorMessage("读取日志文件时发生错误", inputPath));
     }
 
     return result;

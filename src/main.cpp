@@ -1,5 +1,7 @@
 #include "LogAnalyzer.h"
 
+#include <cerrno>
+#include <cstring>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -34,14 +36,32 @@ ReportFormat parseReportFormat(const std::string& value) {
     throw std::invalid_argument("无效的 -format 参数值: " + value + "，可选值为 text 或 json");
 }
 
-void printUsage(const char* programName, std::ostream& os) {
-    os << "用法: " << programName
-       << " -input <日志文件路径> [-output <报告输出路径>] [-keyword <关键字>] [-format <text|json>]\n"
-       << "参数:\n"
+void printHelp(const char* programName, std::ostream& os) {
+    os << "log-analyzer-cpp\n"
+       << "一个用于统计日志级别、关键字过滤并生成文本或 JSON 报告的命令行工具。\n\n"
+       << "用法:\n"
+       << "  " << programName
+       << " -input <日志文件路径> [-output <报告输出路径>] [-keyword <关键字>] [-format <text|json>]\n\n"
+       << "参数说明:\n"
        << "  -input   指定要分析的日志文件路径，必填\n"
        << "  -output  指定分析报告输出路径，默认 report.txt\n"
        << "  -keyword 指定日志关键字过滤条件，可选，不区分大小写\n"
-       << "  -format  指定报告格式，可选 text 或 json，默认 text\n";
+       << "  -format  指定报告格式，可选 text 或 json，默认 text\n"
+       << "  -h, --help  显示帮助信息\n\n"
+       << "使用示例:\n"
+       << "  " << programName << " -input sample.log\n"
+       << "  " << programName << " -input sample.log -output report.txt\n"
+       << "  " << programName << " -input sample.log -keyword database\n"
+       << "  " << programName << " -input sample.log -output report.json -format json\n";
+}
+
+std::string buildFileErrorMessage(const std::string& action, const std::string& path) {
+    std::string message = action + ": " + path;
+    if (errno != 0) {
+        message += "，原因: ";
+        message += std::strerror(errno);
+    }
+    return message;
 }
 
 CommandLineOptions parseArguments(int argc, char* argv[]) {
@@ -71,7 +91,7 @@ CommandLineOptions parseArguments(int argc, char* argv[]) {
             }
             options.format = parseReportFormat(argv[++i]);
         } else if (arg == "-h" || arg == "--help") {
-            printUsage(argv[0], std::cout);
+            printHelp(argv[0], std::cout);
             std::exit(0);
         } else {
             throw std::invalid_argument("未知参数: " + arg);
@@ -210,9 +230,12 @@ int main(int argc, char* argv[]) {
 
         writeReport(result, options.keyword, options.format, std::cout);
 
+        errno = 0;
         std::ofstream output(options.outputPath);
         if (!output.is_open()) {
-            std::cerr << "错误: 无法创建报告文件: " << options.outputPath << '\n';
+            std::cerr << "错误: "
+                      << buildFileErrorMessage("无法创建报告文件", options.outputPath)
+                      << '\n';
             return 1;
         }
 
@@ -226,9 +249,12 @@ int main(int argc, char* argv[]) {
             options.format == ReportFormat::Json ? std::cerr : std::cout;
         statusStream << "\n报告已写入: " << options.outputPath << '\n';
         return 0;
+    } catch (const std::invalid_argument& ex) {
+        std::cerr << "参数错误: " << ex.what() << "\n\n";
+        printHelp(argv[0], std::cerr);
+        return 1;
     } catch (const std::exception& ex) {
-        std::cerr << "错误: " << ex.what() << "\n\n";
-        printUsage(argv[0], std::cerr);
+        std::cerr << "错误: " << ex.what() << '\n';
         return 1;
     }
 }
